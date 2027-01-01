@@ -10,7 +10,7 @@ Playwright tests for a small DeFi lending app. Every money result is checked twi
 
 - 25 browser tests: connect, deposit, borrow, repay, withdraw, interest, a price drop, liquidation, wrong network, rejected signatures
 - In 21 of them, the test reads the loan from the chain with its own client, and the page must show the same numbers. The other 4 have no money result
-- 8 planted bugs, switched on one at a time. Each one fails exactly the one test that is meant to catch it, and `npm run test:planted` checks that
+- 8 planted bugs, switched on one at a time. Each one makes exactly one test fail, the one that is meant to catch it, and `npm run test:planted` checks that
 - Cases you don't meet in a normal web app: a transaction that is in a block but failed, 6 and 18 decimals, interest that grows while the wallet is open
 - No MetaMask, no testnet and no private keys: a local chain and a small fake wallet, all on your computer
 - GitHub Actions on every push to main, every pull request and once a day, with the HTML report uploaded
@@ -27,7 +27,7 @@ npm run report                    # HTML report with the steps of each test
 npm run test:planted              # do the tests still catch all 8 planted bugs? About 3 minutes
 ```
 
-Sample output:
+Sample output, shortened:
 
 ```text
 Running 25 tests using 2 workers
@@ -47,7 +47,7 @@ npm run demo                          # then open http://127.0.0.1:3200
 npm run demo -- repay-wrong-network   # the same app with one planted bug
 ```
 
-`npm ci` reports 5 high severity warnings (January 2027). They come from `ws` and `zod`, two packages inside ethers and Hardhat, and both are about overloading a server. Here the chain and the app only listen on your own computer.
+`npm ci` reports 5 high severity warnings (January 2027). They come from `ws` and `zod`, two packages inside ethers and Hardhat, and both are about crashing or overloading a server. Here the chain and the app only listen on your own computer.
 
 ## Folder map
 
@@ -108,7 +108,7 @@ page = chain at block 9: 2.00 ETH, 1,500.01 mUSD, health factor 2.13
 
 ## The rules
 
-The expected results in the tests come from this table (`tests/rules.js`), not from the app or the contract.
+The expected results in the tests come from this table, not from the app or the contract. The formulas are in `tests/rules.js`. The 75% borrow limit is worked out in comments in the tests.
 
 | Rule | What it says |
 |---|---|
@@ -123,8 +123,8 @@ The expected results in the tests come from this table (`tests/rules.js`), not f
 
 | Spec | Tests | What it covers |
 |---|---|---|
-| wallet.spec.js | 4 | connect, connect rejected, account switched, page reload |
-| network.spec.js | 3 | wrong network on load, network switched in the middle of a session, a network the wallet doesn't know (error 4902) |
+| wallet.spec.js | 4 | connect, connect rejected, account switched (also halfway through a repayment), disconnect, page reload |
+| network.spec.js | 3 | wrong network on load, network switched in the middle of a session (also halfway through a repayment), a network the wallet doesn't know (error 4902) |
 | deposit-borrow.spec.js | 4 | deposit, the steps of a transaction, borrow inside the limit, borrow over the limit |
 | repay-withdraw.spec.js | 6 | partial repay, repay all, approval rejected, repay rejected, withdraw, a withdraw that would make the loan unsafe |
 | risk.spec.js | 4 | a year of interest, price drop, liquidation, a transaction that is in a block but failed |
@@ -180,15 +180,24 @@ $env:BUG='health-rounded-up'; npm test; Remove-Item Env:BUG        # Windows Pow
 - **Exact amounts.** Money is always a whole number of the smallest unit. In JavaScript `1.005 * 1000000` is 1004999.9999999999, and the planted bug `lost-unit` shows what that does to a loan.
 - **Planted bugs.** A green suite only says that nothing failed. The planted bugs show that something fails when it should.
 
+## How good are the tests?
+
+The 8 planted bugs were written together with the tests, so catching them is not enough. On 1 January 2027 a second AI agent, which had never seen this repo, reviewed it and injected 53 bugs of its own into the app and the contracts.
+
+- The first version of the tests caught 23 of them. The tests now catch 49.
+- Of the 4 that still get through, 3 are timing problems on a slow connection. The other one does no harm, because the contract refuses it anyway.
+- The review also found a real bug in the app. Repay is two transactions, and the app did not look at the wallet again before the second one. If you switched to another account at that moment, that account could pay, and the page still said "done". It is fixed, and two tests check it.
+
 ## What it does not cover
 
 - No real wallet extension. MetaMask's own windows and bugs are not tested.
 - No public testnet: no slow nodes, no changing network fees, no blocks that disappear again (reorgs).
 - Not a contract audit. The contracts are small demos, and the tests only check what the app needs from them.
+- Little about slow connections: only one test slows the chain down.
 - One browser (Chromium) and one screen size.
 
 ## How it was built
 
-An AI coding agent wrote the contracts, the app and the tests. The expected results come from the rules above, not from what the app does, and every planted bug is checked to fail the right test. I decide what gets published here.
+An AI coding agent wrote the code, the tests, the scripts and this README. The expected results come from the rules above, not from what the app does, and every planted bug is checked to fail the right test. I decide what gets published here.
 
 I'm Abhi Mishra, a QA automation engineer open to remote roles. More of my work: [abhii.pages.dev](https://abhii.pages.dev)

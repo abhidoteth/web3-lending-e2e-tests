@@ -41,6 +41,7 @@ const state = {
   account: null, // null: no wallet connected
   walletChainId: null, // the network the wallet is on
   busy: false, // true while a transaction is on its way
+  sender: null, // the account that started it
   position: null, // the numbers from the chain, all from one block
 };
 
@@ -140,7 +141,7 @@ async function waitForReceipt(hash) {
 
 async function send(name, to, method, args = [], value = 0n) {
   const transaction = {
-    from: state.account,
+    from: state.sender,
     to: to.target,
     data: to.interface.encodeFunctionData(method, args),
     value: ethers.toQuantity(value),
@@ -148,6 +149,10 @@ async function send(name, to, method, args = [], value = 0n) {
   // Ask the chain first. It is free, and a transaction that would fail never gets to the wallet.
   const gas = await provider.estimateGas(transaction);
 
+  // Repay is two transactions. In between, the user can switch the network or the account in the wallet.
+  if (!onRightNetwork() || state.account !== state.sender) {
+    throw new Error('Your wallet changed to another network or account. Nothing more was sent.');
+  }
   setStatus(`${name}: check your wallet.`);
   const hash = await wallet.request({
     method: 'eth_sendTransaction',
@@ -168,6 +173,7 @@ async function send(name, to, method, args = [], value = 0n) {
 // Runs one action from start to end and keeps the buttons off in between.
 async function run(name, work) {
   state.busy = true;
+  state.sender = state.account;
   render();
   try {
     await work();

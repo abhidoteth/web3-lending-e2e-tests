@@ -41,6 +41,15 @@ test('account switched in the wallet: the page shows the new account and its own
 
   await expect(app.account).toHaveText(showAddress(chain.bob));
   await pageMatchesChain(chain.bob);
+
+  // Repay is two transactions. If the account changes after the first one, nobody else may pay the rest.
+  await chain.pauseMining();
+  await app.enter('Repay', '100');
+  await expect(app.status).toHaveText('Allow 100.00 mUSD: sent, waiting for the block.');
+  await wallet.switchAccount(chain.alice);
+  await chain.mineBlock();
+  await expect(app.status).toHaveText('Repay: failed. Your wallet changed to another network or account. Nothing more was sent.');
+  expect(await wallet.requests('eth_sendTransaction'), 'only the first request').toHaveLength(1);
 });
 
 test('reload: the wallet stays connected and every number still matches the chain', async ({

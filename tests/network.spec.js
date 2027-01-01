@@ -38,6 +38,18 @@ test('network switched in the middle of a session: Repay is greyed out and the a
   await expect(app.warning('Wrong network')).toContainText(WRONG_NETWORK);
   await expect(app.button('Switch network')).toBeEnabled();
   expect(await wallet.requests('eth_sendTransaction'), 'transactions the wallet was asked to sign').toHaveLength(0);
+
+  await wallet.switchNetwork(world.network); // back again, in the wallet itself
+  await expect(app.button('Repay')).toBeEnabled();
+
+  // Repay is two requests. A switch after the first one must stop the second one.
+  await chain.pauseMining();
+  await app.enter('Repay', '400');
+  await expect(app.status).toHaveText('Allow 400.00 mUSD: sent, waiting for the block.');
+  await wallet.switchNetwork(world.otherNetwork);
+  await chain.mineBlock();
+  await expect(app.status).toHaveText('Repay: failed. Your wallet changed to another network or account. Nothing more was sent.');
+  expect(await wallet.requests('eth_sendTransaction'), 'only the first request').toHaveLength(1);
 });
 
 test('the wallet does not know the network (4902): the app offers to add it', async ({ app, wallet, world }) => {

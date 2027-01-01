@@ -1,0 +1,61 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '30 4 * * *' # every day at 04:30 UTC
+  workflow_dispatch: # adds a "Run workflow" button for manual runs
+
+permissions:
+  contents: read
+
+jobs:
+  full-suite:
+    name: Full suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm test
+      - name: Upload HTML report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: report-full-suite
+          path: playwright-report/
+          retention-days: 14
+
+  planted-bugs:
+    name: Planted bugs are caught
+    # Runs the whole suite once per planted bug (planted-bugs.js). The job is green only if each bug
+    # fails exactly the test that is meant to catch it, and every other test passes.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run test:planted
+      - name: Upload one HTML report per bug
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: report-planted-bugs
+          path: planted-reports/
+          retention-days: 14

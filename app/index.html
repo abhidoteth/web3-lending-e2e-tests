@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lending demo</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/style.css">
+    <!-- demo wallet -->
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>Lending demo</h1>
+          <p class="muted">Put in ETH, borrow mUSD. A local chain and play money.</p>
+        </div>
+        <div class="wallet">
+          <p id="network" class="pill" hidden></p>
+          <p id="account" class="pill" hidden></p>
+          <button type="button" id="connect" class="primary">Connect wallet</button>
+        </div>
+      </header>
+
+      <div id="wrong-network" class="notice" role="alert" hidden>
+        <p><strong>Wrong network.</strong> Your wallet is on another network. Switch back to <span id="network-name"></span>.</p>
+        <button type="button" id="switch-network" class="primary">Switch network</button>
+      </div>
+      <div id="unsafe" class="notice" role="alert" hidden>
+        <p><strong>Your loan is not safe.</strong> The health factor is below 1.00, so anyone can liquidate it. Repay some mUSD or deposit more ETH.</p>
+      </div>
+      <div id="liquidated" class="notice" role="alert" hidden>
+        <p><strong>Your loan was liquidated.</strong> <span id="liquidated-text"></span></p>
+      </div>
+
+      <section class="card" aria-labelledby="position-title">
+        <div class="card-title">
+          <h2 id="position-title">Your position</h2>
+          <p class="muted" id="block"></p>
+        </div>
+        <dl class="numbers">
+          <div>
+            <dt id="collateral-label">Collateral</dt>
+            <dd id="collateral" aria-labelledby="collateral-label">-</dd>
+          </div>
+          <div>
+            <dt id="debt-label">Debt</dt>
+            <dd id="debt" aria-labelledby="debt-label">-</dd>
+          </div>
+          <div>
+            <dt id="health-label">Health factor</dt>
+            <dd id="health" aria-labelledby="health-label">-</dd>
+          </div>
+          <div>
+            <dt id="price-label">ETH price</dt>
+            <dd id="price" aria-labelledby="price-label">-</dd>
+          </div>
+        </dl>
+      </section>
+
+      <div class="card status">
+        <h2 class="muted">Status</h2>
+        <p id="status" role="status">No transaction yet.</p>
+      </div>
+
+      <div class="actions">
+        <form id="deposit" class="card" novalidate>
+          <label for="deposit-amount">Deposit amount</label>
+          <div class="row">
+            <input id="deposit-amount" inputmode="decimal" autocomplete="off" placeholder="0.0" aria-describedby="deposit-hint">
+            <span class="unit">ETH</span>
+            <button class="primary">Deposit</button>
+          </div>
+          <p class="hint" id="deposit-hint"></p>
+        </form>
+
+        <form id="borrow" class="card" novalidate>
+          <label for="borrow-amount">Borrow amount</label>
+          <div class="row">
+            <input id="borrow-amount" inputmode="decimal" autocomplete="off" placeholder="0.0" aria-describedby="borrow-hint">
+            <span class="unit">mUSD</span>
+            <button class="primary">Borrow</button>
+          </div>
+          <p class="hint" id="borrow-hint"></p>
+        </form>
+
+        <form id="repay" class="card" novalidate>
+          <label for="repay-amount">Repay amount</label>
+          <div class="row">
+            <input id="repay-amount" inputmode="decimal" autocomplete="off" placeholder="0.0" aria-describedby="repay-hint">
+            <span class="unit">mUSD</span>
+            <button class="primary">Repay</button>
+            <button type="button" id="repay-all">Repay all</button>
+          </div>
+          <p class="hint" id="repay-hint"></p>
+        </form>
+
+        <form id="withdraw" class="card" novalidate>
+          <label for="withdraw-amount">Withdraw amount</label>
+          <div class="row">
+            <input id="withdraw-amount" inputmode="decimal" autocomplete="off" placeholder="0.0" aria-describedby="withdraw-hint">
+            <span class="unit">ETH</span>
+            <button class="primary">Withdraw</button>
+          </div>
+          <p class="hint" id="withdraw-hint"></p>
+        </form>
+      </div>
+    </main>
+  </body>
+</html>

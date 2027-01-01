@@ -1,0 +1,102 @@
+/* The demo wallet: a panel on the right, clearly apart from the app. */
+.with-demo-wallet {
+  padding-right: 320px;
+}
+
+.demo-wallet {
+  position: fixed;
+  inset: 0 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 320px;
+  padding: 32px 24px;
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+  overflow-y: auto;
+}
+
+.demo-note {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.demo-wallet h2 + .demo-note {
+  margin-top: -16px;
+}
+
+.demo-wallet fieldset {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.demo-wallet legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.demo-wallet label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.demo-wallet label:has(:checked) {
+  border-color: var(--text);
+  font-weight: 600;
+}
+
+.demo-wallet input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--text);
+}
+
+.demo-request {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.demo-request.open {
+  background: var(--background);
+  border-color: var(--accent);
+}
+
+.demo-title {
+  margin-top: 8px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.demo-request div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+@media (max-width: 1000px) {
+  .with-demo-wallet {
+    padding-right: 0;
+  }
+
+  .demo-wallet {
+    position: static;
+    width: auto;
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+}

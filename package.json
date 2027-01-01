@@ -1,0 +1,21 @@
+{
+  "name": "web3-lending-e2e-tests",
+  "version": "1.0.0",
+  "description": "Playwright tests for a small DeFi lending app. Every money result is checked on the page and on the chain.",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "demo": "node scripts/demo.js",
+    "test": "playwright test",
+    "test:planted": "node scripts/test-planted.js",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "ethers": "6.18.0",
+    "hardhat": "3.25.0"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

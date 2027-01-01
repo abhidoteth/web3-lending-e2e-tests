@@ -6,10 +6,8 @@
 
   // What a transaction does, read from its raw data: the first 4 bytes say which function, 32 more bytes per value.
   const valueAt = (data, index) => BigInt(`0x${data.slice(10 + index * 64, 74 + index * 64)}`);
-  const text = (units, decimals, symbol) => {
-    const number = (Number(units) / 10 ** decimals).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
-    return `${number} ${symbol}`;
-  };
+  const inFull = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 18 });
+  const text = (units, decimals, symbol) => `${inFull.format(`${units}e-${decimals}`)} ${symbol}`; // '400000000e-6' -> 400.00
   const TRANSACTIONS = {
     '0xd0e30db0': ({ value }) => ['Deposit', text(BigInt(value), 18, 'ETH')],
     '0xc5ebeaec': ({ data }) => ['Borrow', text(valueAt(data, 0), 6, 'mUSD')],
@@ -28,6 +26,9 @@
     return TRANSACTIONS[params[0].data.slice(0, 10)](params[0]);
   }
 
+  const radio = (name, value, label) =>
+    `<label><input type="radio" name="${name}" value="${value}"><span>${label}</span></label>`;
+
   const panel = document.createElement('aside');
   panel.className = 'demo-wallet';
   panel.setAttribute('aria-label', 'Demo wallet');
@@ -36,11 +37,11 @@
     <p class="demo-note">Stands in for a real wallet.</p>
     <fieldset>
       <legend>Account</legend>
-      ${wallet.accounts.map((account, i) => `<label><input type="radio" name="wallet-account" value="${account}"><span>Account ${i + 1}</span></label>`).join('')}
+      ${wallet.accounts.map((account, i) => radio('wallet-account', account, `Account ${i + 1}`)).join('')}
     </fieldset>
     <fieldset>
       <legend>Network</legend>
-      ${wallet.networks.map(({ chainId, name }) => `<label><input type="radio" name="wallet-network" value="${chainId}"><span>${name}</span></label>`).join('')}
+      ${wallet.networks.map(({ chainId, name }) => radio('wallet-network', chainId, name)).join('')}
     </fieldset>
     <section class="demo-request" aria-label="Wallet request" aria-live="polite"></section>`;
 
@@ -65,7 +66,10 @@
       <p class="demo-title">${title}</p>
       <p>${detail}</p>
       <p class="demo-note">On ${network.name}</p>
-      <div><button type="button" data-answer="reject">Reject</button><button type="button" data-answer="approve" class="primary">Approve</button></div>`;
+      <div>
+        <button type="button" data-answer="reject">Reject</button>
+        <button type="button" data-answer="approve" class="primary">Approve</button>
+      </div>`;
   }
 
   panel.addEventListener('change', ({ target }) => {

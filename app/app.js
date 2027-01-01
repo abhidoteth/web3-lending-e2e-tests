@@ -91,7 +91,10 @@ async function readPosition() {
 
 // One read after the other, so a slow old answer can never overwrite a newer one.
 let lastRead = Promise.resolve();
-const refresh = () => (lastRead = lastRead.then(readPosition).catch((error) => console.error('[app] could not read the chain:', error.message)));
+function refresh() {
+  lastRead = lastRead.then(readPosition).catch((error) => console.error('[app] could not read the chain:', error.message));
+  return lastRead;
+}
 
 // Other people change the chain too: the price moves, a loan gets liquidated. So look for new blocks.
 setInterval(async () => {
@@ -336,8 +339,11 @@ function render() {
 }
 
 // Under each amount: the most you can type, or what is wrong with what you typed.
-const hintFor = (id) =>
-  state.position?.limits ? `You can ${id} up to ${show(state.position.limits[id], ACTIONS[id].token)} ${ACTIONS[id].token.symbol}.` : '';
+function hintFor(id) {
+  if (!state.position?.limits) return '';
+  const { token } = ACTIONS[id];
+  return `You can ${id} up to ${show(state.position.limits[id], token)} ${token.symbol}.`;
+}
 
 function showHint(id, problem = null) {
   const input = byId(`${id}-amount`);

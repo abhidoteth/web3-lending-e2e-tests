@@ -6,6 +6,7 @@
   --muted: #a8a297;
   --accent: #f0703a;
   --radius: 14px;
+  color-scheme: dark;
 }
 
 * {
@@ -167,15 +168,16 @@ input,
 
 .row {
   display: flex;
+  flex-wrap: wrap; /* on a phone, "Repay all" moves to its own line */
   align-items: center;
   gap: 8px;
   margin: 10px 0 8px;
 }
 
-input {
+.row input {
   flex: 1;
   width: 0;
-  min-width: 0;
+  min-width: 96px;
   height: 44px;
   padding: 0 14px;
   background: var(--background);
@@ -197,6 +199,10 @@ input[aria-invalid='true'] {
 .unit {
   color: var(--muted);
   font-size: 15px;
+}
+
+.hint {
+  min-height: 1.5em; /* keeps its place while it is empty, so the page does not jump */
 }
 
 button {

@@ -1,5 +1,5 @@
 const { test, expect } = require('./fixtures');
-const { HOUR, eth, usd, withInterest } = require('./rules');
+const { HOUR, YEAR, eth, usd, withInterest } = require('./rules');
 
 test('partial repay: the debt goes down by exactly the amount, and nothing extra was allowed', async ({
   app,
@@ -41,12 +41,24 @@ test('repay all while interest is growing: the debt is exactly zero', async ({ a
   expect(after.debt, 'debt on the chain').toBe(0n);
   const owed = withInterest(before.debt, after.time - before.time);
   expect(after.usdInWallet, 'mUSD left in the wallet').toBe(before.usdInWallet - owed);
+  // The app allows 0.1% more than the debt, because the debt grows. Never more than that.
+  expect(after.stillAllowed, 'mUSD the pool may still take').toBeLessThanOrEqual(before.debt / 1000n + 1n);
+
+  // Without enough mUSD, the app says what is missing.
+  await chain.send(chain.alice, chain.pool, 'borrow', usd('1000'));
+  await chain.send(chain.alice, chain.usd, 'transfer', chain.bob, usd('500'));
+  await app.button('Repay all').click();
+  await expect(app.status).toHaveText(/^Repay all: failed\. You owe 1,000\.01 mUSD and have [\d.]+ mUSD in your wallet\.$/);
 });
 
 test('approval rejected in the wallet: nothing is repaid', async ({ app, chain, wallet, pageMatchesChain }) => {
   await chain.openLoan(chain.alice, { deposit: '2', borrow: '1500' });
   const before = await chain.position(chain.alice);
   await app.open();
+
+  // She has 1,600 mUSD but owes 1,500. More than the debt is refused before the wallet is asked.
+  await app.enter('Repay', '1500.01');
+  await expect(app.amount('Repay')).toHaveAccessibleDescription('Too much. You can repay up to 1,500.00 mUSD.');
 
   await wallet.rejectNext(); // the first question is: may the pool take 400 mUSD?
   await app.enter('Repay', '400');
@@ -72,6 +84,7 @@ test('repay rejected in the wallet: the button works again on the next try', asy
   await expect(app.status).toHaveText('Repay: done.');
   const after = await pageMatchesChain(chain.alice);
   expect(after.usdInWallet, 'mUSD left in the wallet').toBe(before.usdInWallet - usd('400'));
+  expect(await wallet.requests('eth_sendTransaction'), 'Repay twice, and no new question about the allowance').toHaveLength(2);
 });
 
 test('withdraw inside the limit: the ETH is back in the wallet', async ({ app, chain, pageMatchesChain }) => {
@@ -93,15 +106,18 @@ test('withdraw that would make the loan unsafe: the app refuses, and so does the
   wallet,
   pageMatchesChain,
 }) => {
-  // With 1 ETH left, the limit would be 75% of $2,000. That is 1,500 mUSD, and the debt is 1,600.
-  await chain.openLoan(chain.alice, { deposit: '2', borrow: '1600' });
+  // After a year the debt is 1,575.105 mUSD. At 75% that needs $2,100.14, which is 1.05007 ETH. So exactly 0.94993 ETH can go.
+  await chain.openLoan(chain.alice, { deposit: '2', borrow: '1500.1' });
+  await chain.passTime(YEAR);
   const before = await chain.position(chain.alice);
   await app.open();
 
   await app.enter('Withdraw', '1');
-  await expect(app.amount('Withdraw')).toHaveAccessibleDescription('Too much. You can withdraw up to 0.9333 ETH.');
+  await expect(app.amount('Withdraw')).toHaveAccessibleDescription('Too much. You can withdraw up to 0.9499 ETH.');
   expect(await wallet.requests('eth_sendTransaction'), 'transactions the wallet was asked to sign').toHaveLength(0);
 
-  expect(await chain.refusal(chain.alice, 'withdraw', eth('1'))).toBe('OverBorrowLimit');
+  expect(await chain.refusal(chain.alice, 'withdraw', eth('0.949930000000000001'))).toBe('OverBorrowLimit');
+  expect(await chain.refusal(chain.alice, 'withdraw', eth('0.94993'))).toBe('not refused');
+  expect(await chain.pool.maxWithdrawOf(chain.alice), 'withdraw limit on the chain').toBe(eth('0.94993'));
   expect(await pageMatchesChain(chain.alice), 'nothing changed').toEqual(before);
 });

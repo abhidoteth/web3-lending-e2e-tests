@@ -1,6 +1,7 @@
 // npm run demo                          the app with a demo wallet, no MetaMask needed
 // npm run demo -- repay-wrong-network    the same app with one planted bug switched on
 const { ethers } = require('ethers');
+const plantedBugs = require('../planted-bugs');
 const { buildContracts, startLocalChain } = require('./local-chain');
 const { serveApp } = require('./serve-app');
 
@@ -32,8 +33,9 @@ async function main() {
     if (waiting.length > 0) await provider.send('evm_mine', []);
   }, BLOCK_EVERY_MS);
 
+  const planted = plantedBugs.find(({ name }) => name === bug);
   console.log(`Lending demo:  ${app.url}`);
-  console.log(`Planted bug:   ${bug || 'none (to switch one on: npm run demo -- repay-wrong-network)'}`);
+  console.log(`Planted bug:   ${planted ? `${planted.title}. ${planted.whatTheUserSees}` : 'none (to switch one on: npm run demo -- repay-wrong-network)'}`);
   console.log('Stop it with Ctrl+C.');
 
   process.once('SIGINT', async () => {

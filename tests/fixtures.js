@@ -84,6 +84,7 @@ const test = base.test.extend({
       },
       switchNetwork: ({ chainId }) => call('switchNetwork', chainId),
       switchAccount: (account) => call('switchAccount', account),
+      disconnect: () => call('disconnect'),
       // Everything the app asked the wallet for with this method.
       requests: (method) =>
         page.evaluate((name) => window.testWallet.state.requests.filter((request) => request.method === name), method),

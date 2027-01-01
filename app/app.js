@@ -35,6 +35,7 @@ const pool = contract('pool', [
   'error NotEnoughCollateral()',
   'error RepayMoreThanDebt()',
   'error NoDebt()',
+  'error NotEnoughBalance()', // from mUSD, passed on by the pool
 ]);
 
 const state = {
@@ -110,6 +111,7 @@ const REASONS = {
   NotEnoughCollateral: 'You do not have that much ETH in the pool.',
   RepayMoreThanDebt: 'That is more than you owe.',
   NoDebt: 'You have no debt.',
+  NotEnoughBalance: 'You do not have enough mUSD in your wallet.',
 };
 
 function reasonFor(error) {
@@ -192,12 +194,11 @@ async function run(name, work) {
   render();
 }
 
-// Before the pool can take mUSD from the wallet, the user has to allow it: the exact amount, no more.
-async function allow(amount) {
+// Before the pool can take mUSD from the wallet, the user has to allow it.
+// Repay allows exactly what it pays. Repay all allows 0.1% more, and what is not used stays allowed.
+async function allow(amount, units = amount) {
   const allowed = await usd.allowance(state.account, pool.target);
   if (allowed >= amount) return;
-  // PLANTED BUG: counts mUSD with 18 decimals, like ETH, so the wallet is asked for a trillion times too much.
-  const units = bug('approve-wrong-decimals') ? amount * 10n ** 12n : amount;
   await send(`Allow ${show(amount, USD, 'ceil')} mUSD`, usd, 'approve', [pool.target, units]);
 }
 
@@ -216,7 +217,8 @@ const ACTIONS = {
     name: 'Repay',
     token: USD,
     async start(amount) {
-      await allow(amount);
+      // PLANTED BUG: counts mUSD with 18 decimals, like ETH, so the wallet is asked for a trillion times too much.
+      await allow(amount, bug('approve-wrong-decimals') ? amount * 10n ** 12n : amount);
       await send('Repay', pool, 'repay', [amount]);
     },
   },
@@ -334,7 +336,7 @@ function render() {
   byId('unsafe').hidden = !unsafe;
 
   const liquidation = position?.lastLiquidation;
-  byId('liquidated').hidden = !liquidation;
+  byId('liquidated').hidden = !liquidation || hasDebt; // gone once there is a new loan
   if (liquidation) {
     const paid = show(liquidation.debtPaid, USD, 'ceil');
     const taken = show(liquidation.collateralTaken, ETH, 'ceil');

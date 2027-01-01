@@ -29,7 +29,9 @@ test('connect rejected in the wallet: the page says so, and Connect works on the
 test('account switched in the wallet: the page shows the new account and its own numbers', async ({
   app,
   chain,
+  page,
   wallet,
+  world,
   pageMatchesChain,
 }) => {
   await chain.openLoan(chain.alice, { deposit: '2', borrow: '1500' });
@@ -37,10 +39,17 @@ test('account switched in the wallet: the page shows the new account and its own
   await app.open();
   await pageMatchesChain(chain.alice);
 
+  // A slow chain: until Bob's numbers are here, the page must show none, and not Alice's.
+  await page.route(`${world.network.rpcUrl}/`, async (route) => {
+    await new Promise((done) => setTimeout(done, 300));
+    await route.continue();
+  });
   await wallet.switchAccount(chain.bob);
 
   await expect(app.account).toHaveText(showAddress(chain.bob));
+  await expect(app.debt).toHaveText('-');
   await pageMatchesChain(chain.bob);
+  await page.unrouteAll({ behavior: 'wait' });
 
   // Repay is two transactions. If the account changes after the first one, nobody else may pay the rest.
   await chain.pauseMining();
@@ -50,6 +59,10 @@ test('account switched in the wallet: the page shows the new account and its own
   await chain.mineBlock();
   await expect(app.status).toHaveText('Repay: failed. Your wallet changed to another network or account. Nothing more was sent.');
   expect(await wallet.requests('eth_sendTransaction'), 'only the first request').toHaveLength(1);
+
+  await wallet.disconnect();
+  await expect(app.button('Connect wallet')).toBeVisible();
+  await expect(app.debt).toHaveText('-'); // no account, no numbers
 });
 
 test('reload: the wallet stays connected and every number still matches the chain', async ({
@@ -61,11 +74,12 @@ test('reload: the wallet stays connected and every number still matches the chai
 }) => {
   await chain.openLoan(chain.alice, { deposit: '2', borrow: '1500' });
   await chain.passTime(30 * DAY); // so the debt is not a round number
-  await app.open();
+  await app.open({ connected: false });
+  await app.button('Connect wallet').click();
   await pageMatchesChain(chain.alice);
 
   await page.reload();
 
   await pageMatchesChain(chain.alice);
-  expect(await wallet.requests('eth_requestAccounts'), 'times the user was asked to connect').toHaveLength(0);
+  expect(await wallet.requests('eth_requestAccounts'), 'times the user was asked to connect').toHaveLength(1);
 });

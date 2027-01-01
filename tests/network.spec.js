@@ -6,6 +6,7 @@ const WRONG_NETWORK = 'Wrong network. Your wallet is on another network. Switch 
 test('wrong network on load: every action is greyed out, and the Switch button fixes it', async ({
   app,
   chain,
+  wallet,
   world,
   pageMatchesChain,
 }) => {
@@ -16,6 +17,9 @@ test('wrong network on load: every action is greyed out, and the Switch button f
   for (const button of app.actionButtons) await expect(button).toBeDisabled();
   await pageMatchesChain(chain.alice); // the loan is still there, and still readable
 
+  await wallet.rejectNext();
+  await app.button('Switch network').click();
+  await expect(app.status).toHaveText('Switch network: you rejected it in your wallet.');
   await app.button('Switch network').click();
 
   await expect(app.warning('Wrong network')).toBeHidden();
@@ -63,5 +67,6 @@ test('the wallet does not know the network (4902): the app offers to add it', as
     chainId: '0x7a69', // 31337, and it must be hex
     chainName: 'Local Test Chain',
     rpcUrls: [world.network.rpcUrl],
+    nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
   });
 });

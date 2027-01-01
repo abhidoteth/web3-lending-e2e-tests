@@ -70,6 +70,7 @@
         <button type="button" data-answer="reject">Reject</button>
         <button type="button" data-answer="approve" class="primary">Approve</button>
       </div>`;
+    request.scrollIntoView({ block: 'nearest' }); // on a phone the wallet is far below the button that was pressed
   }
 
   panel.addEventListener('change', ({ target }) => {

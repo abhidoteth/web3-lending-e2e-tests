@@ -1,6 +1,6 @@
 // A small fake wallet for the tests and for `npm run demo`. It is not MetaMask.
 //
-// It talks to the app the way real browser wallets do (EIP-1193), so the app cannot tell the difference:
+// It talks to the app the way real browser wallets do (EIP-1193), so the app uses it like any other wallet:
 //   window.ethereum.request({ method, params }), and the events accountsChanged and chainChanged
 //   error 4001: the user said no        error 4902: the wallet does not know that network
 //
@@ -47,6 +47,13 @@
     state.account = account;
     save();
     if (state.connected) emit('accountsChanged', [account]);
+    emit('walletUpdated');
+  }
+
+  function disconnect() {
+    state.connected = false;
+    save();
+    emit('accountsChanged', []); // an empty list means: this app may not see an account any more
     emit('walletUpdated');
   }
 
@@ -153,6 +160,7 @@
     reject: () => pending.reject(),
     switchNetwork,
     switchAccount,
+    disconnect,
     onUpdate: (listener) => listeners.walletUpdated.add(listener),
   };
 })();

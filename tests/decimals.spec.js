@@ -1,6 +1,5 @@
 // ETH has 18 decimals and mUSD has 6. Amounts must arrive on the chain exactly as typed.
 const { test, expect } = require('./fixtures');
-const { eth } = require('./rules');
 
 test('decimals: borrowing 1.005 mUSD gives exactly 1.005000, not 1.004999', async ({ app, chain, pageMatchesChain }) => {
   await chain.openLoan(chain.alice, { deposit: '0.01' });
@@ -39,8 +38,9 @@ test('smallest amounts: 1 wei of ETH and 0.000001 mUSD arrive exactly and are sh
   await expect(app.debt).toHaveText('0.000001 mUSD');
 });
 
-test('too many decimals are refused: 7 for mUSD, 19 for ETH', async ({ app, chain, wallet }) => {
+test('too many decimals are refused: 7 for mUSD, 19 for ETH', async ({ app, chain, wallet, pageMatchesChain }) => {
   await chain.openLoan(chain.alice, { deposit: '1' });
+  const before = await chain.position(chain.alice);
   await app.open();
 
   await app.enter('Borrow', '0.0000001');
@@ -49,7 +49,7 @@ test('too many decimals are refused: 7 for mUSD, 19 for ETH', async ({ app, chai
   await expect(app.amount('Deposit')).toHaveAccessibleDescription('ETH has 18 decimals at most.');
 
   expect(await wallet.requests('eth_sendTransaction'), 'transactions the wallet was asked to sign').toHaveLength(0);
-  expect((await chain.position(chain.alice)).collateral).toBe(eth('1'));
+  expect(await pageMatchesChain(chain.alice), 'nothing changed').toEqual(before);
 });
 
 test('zero, negative and text amounts are refused, and the wallet is never asked', async ({ app, wallet }) => {

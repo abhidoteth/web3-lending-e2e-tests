@@ -1,20 +1,21 @@
 const { test, expect } = require('./fixtures');
-const { eth, usd, withInterest } = require('./rules');
-
-const HOUR = 60 * 60;
+const { HOUR, eth, usd, withInterest } = require('./rules');
 
 test('partial repay: the debt goes down by exactly the amount, and nothing extra was allowed', async ({
   app,
   chain,
   pageMatchesChain,
 }) => {
+  // Open the loan straight on the chain. It is faster than clicking, and other tests click through that part.
   await chain.openLoan(chain.alice, { deposit: '2', borrow: '1900' });
   const before = await chain.position(chain.alice);
   await app.open();
 
+  // Repay through the page, like a user.
   await app.enter('Repay', '400');
   await expect(app.status).toHaveText('Repay: done.');
 
+  // First check: the page shows what the chain says. Second check: the chain says what the rules say.
   const after = await pageMatchesChain(chain.alice);
   const owed = withInterest(before.debt, after.time - before.time); // a few seconds of interest
   expect(after.debt, 'debt on the chain').toBe(owed - usd('400'));
@@ -42,7 +43,7 @@ test('repay all while interest is growing: the debt is exactly zero', async ({ a
   expect(after.usdInWallet, 'mUSD left in the wallet').toBe(before.usdInWallet - owed);
 });
 
-test('approval rejected in the wallet: nothing is repaid', async ({ app, chain, wallet }) => {
+test('approval rejected in the wallet: nothing is repaid', async ({ app, chain, wallet, pageMatchesChain }) => {
   await chain.openLoan(chain.alice, { deposit: '2', borrow: '1500' });
   const before = await chain.position(chain.alice);
   await app.open();
@@ -52,7 +53,7 @@ test('approval rejected in the wallet: nothing is repaid', async ({ app, chain, 
 
   await expect(app.status).toHaveText('Repay: you rejected it in your wallet. Your position has not changed.');
   // Every number is the same, and so is the block: no transaction was sent at all.
-  expect(await chain.position(chain.alice)).toEqual(before);
+  expect(await pageMatchesChain(chain.alice), 'nothing changed').toEqual(before);
 });
 
 test('repay rejected in the wallet: the button works again on the next try', async ({ app, chain, wallet, pageMatchesChain }) => {
@@ -64,7 +65,7 @@ test('repay rejected in the wallet: the button works again on the next try', asy
   await wallet.rejectNext();
   await app.enter('Repay', '400');
   await expect(app.status).toHaveText('Repay: you rejected it in your wallet. Your position has not changed.');
-  expect(await chain.position(chain.alice), 'nothing changed on the chain').toEqual(before);
+  expect(await pageMatchesChain(chain.alice), 'nothing changed').toEqual(before);
 
   await expect(app.button('Repay')).toBeEnabled();
   await app.button('Repay').click(); // the amount is still there
@@ -86,7 +87,12 @@ test('withdraw inside the limit: the ETH is back in the wallet', async ({ app, c
   expect(after.ethInWallet, 'ETH in the wallet').toBe(before.ethInWallet + eth('0.5') - (await chain.lastFee()));
 });
 
-test('withdraw that would make the loan unsafe: the app refuses, and so does the contract', async ({ app, chain, wallet }) => {
+test('withdraw that would make the loan unsafe: the app refuses, and so does the contract', async ({
+  app,
+  chain,
+  wallet,
+  pageMatchesChain,
+}) => {
   // With 1 ETH left, the limit would be 75% of $2,000. That is 1,500 mUSD, and the debt is 1,600.
   await chain.openLoan(chain.alice, { deposit: '2', borrow: '1600' });
   const before = await chain.position(chain.alice);
@@ -97,5 +103,5 @@ test('withdraw that would make the loan unsafe: the app refuses, and so does the
   expect(await wallet.requests('eth_sendTransaction'), 'transactions the wallet was asked to sign').toHaveLength(0);
 
   expect(await chain.refusal(chain.alice, 'withdraw', eth('1'))).toBe('OverBorrowLimit');
-  expect(await chain.position(chain.alice), 'nothing changed on the chain').toEqual(before);
+  expect(await pageMatchesChain(chain.alice), 'nothing changed').toEqual(before);
 });

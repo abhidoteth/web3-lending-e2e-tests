@@ -7,7 +7,8 @@ const { ethers } = require('ethers');
 const eth = (text) => ethers.parseUnits(text, 18); // '2' -> 2000000000000000000n
 const usd = (text) => ethers.parseUnits(text, 6); // '2' -> 2000000n
 
-const DAY = 24 * 60 * 60;
+const HOUR = 60 * 60;
+const DAY = 24 * HOUR;
 const YEAR = 365 * DAY;
 
 const divideUp = (a, b) => (a % b === 0n ? a / b : a / b + 1n);
@@ -40,6 +41,7 @@ const showAddress = (address) => ethers.getAddress(address).replace(/^(.{6}).*(.
 module.exports = {
   eth,
   usd,
+  HOUR,
   DAY,
   YEAR,
   withInterest,

@@ -13,7 +13,7 @@ test('deposit: the collateral goes up by exactly the amount', async ({ app, chai
   expect(after.ethInWallet, 'ETH left in the wallet').toBe(before.ethInWallet - eth('1.5') - (await chain.lastFee()));
 });
 
-test('deposit, step by step: check your wallet, then sent, then done', async ({ app, chain, wallet }) => {
+test('deposit, step by step: check your wallet, then sent, then done', async ({ app, chain, wallet, pageMatchesChain }) => {
   await app.open();
   await chain.pauseMining();
 
@@ -24,11 +24,11 @@ test('deposit, step by step: check your wallet, then sent, then done', async ({ 
 
   await wallet.approve();
   await expect(app.status).toHaveText('Deposit: sent, waiting for the block.');
-  expect((await chain.position(chain.alice)).collateral, 'collateral before the block').toBe(0n);
+  expect((await pageMatchesChain(chain.alice)).collateral, 'collateral before the block').toBe(0n);
 
   await chain.mineBlock();
   await expect(app.status).toHaveText('Deposit: done.');
-  expect((await chain.position(chain.alice)).collateral, 'collateral after the block').toBe(eth('1'));
+  expect((await pageMatchesChain(chain.alice)).collateral, 'collateral after the block').toBe(eth('1'));
 });
 
 test('borrow inside the limit: debt, wallet and health factor are right', async ({ app, chain, pageMatchesChain }) => {
@@ -46,7 +46,7 @@ test('borrow inside the limit: debt, wallet and health factor are right', async 
   await expect(app.health).toHaveText('2.00'); // $4,000 x 80% / $1,600
 });
 
-test('borrow over the limit: the app refuses, and so does the contract', async ({ app, chain, wallet }) => {
+test('borrow over the limit: the app refuses, and so does the contract', async ({ app, chain, wallet, pageMatchesChain }) => {
   // 2 ETH at $2,000 is $4,000, and 75% of that is 3,000 mUSD.
   await chain.openLoan(chain.alice, { deposit: '2' });
   const before = await chain.position(chain.alice);
@@ -63,5 +63,5 @@ test('borrow over the limit: the app refuses, and so does the contract', async (
     expect(await chain.refusal(chain.alice, 'borrow', usd('3000'))).toBe('not refused');
   });
 
-  expect(await chain.position(chain.alice), 'nothing changed on the chain').toEqual(before);
+  expect(await pageMatchesChain(chain.alice), 'nothing changed').toEqual(before);
 });
